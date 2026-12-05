@@ -15,6 +15,7 @@ import os, sys, json
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -109,3 +110,32 @@ print(f"{'':16s} " + " ".join(f"{b:>20s}" for b in CATEGORIES))
 for a in CATEGORIES:
     cells = [f"{grid[a, b][0]:.3f} [{grid[a, b][1]:.3f}, {grid[a, b][2]:.3f}]" for b in CATEGORIES]
     print(f"{a:16s} " + " ".join(f"{cell:>20s}" for cell in cells))
+
+# ---------------------------------------------------------------------------
+# 5. Size check: is Humanities' row better just because it has more training
+#    questions? (3,294, vs 2,112 for STEM, the smallest category)
+# Train the Humanities probe on random cuts of its train questions, each the
+# size of the smallest category, and compare with the full Humanities row.
+# One cut alone is not enough: which questions land in the cut moves the
+# AUROC a lot, so we draw 10 cuts (seeds 0-9) and look at the spread and mean.
+# Only Humanities is cut: it is the largest category, so it is where size
+# could matter most.
+# ---------------------------------------------------------------------------
+n_cut = min((train & (category == c)).sum() for c in CATEGORIES)
+hum_train = np.flatnonzero(train & (category == "Humanities"))  # row numbers
+cut_aucs = []  # one row of 4 test AUROCs per cut
+for seed in range(10):
+    rng = np.random.default_rng(seed)
+    rows = rng.choice(hum_train, n_cut, replace=False)
+    s = new_probe().fit(X[rows], y[rows]).predict_proba(X)[:, 1]
+    # Plain AUROC, no CI: we only need the 10 values themselves.
+    cut_aucs.append([roc_auc_score(y[test & (category == b)], s[test & (category == b)])
+                     for b in CATEGORIES])
+cut_aucs = np.array(cut_aucs)  # shape (10 cuts, 4 test categories)
+full_row = np.array([grid["Humanities", b][0] for b in CATEGORIES])
+
+print(f"\nHumanities probe trained on {n_cut} questions (10 random cuts) vs all {len(hum_train)}")
+print(f"{'tested on':16s}  lowest cut  highest cut   mean of cuts   all {len(hum_train)}   mean - all")
+for j, b in enumerate(CATEGORIES):
+    col = cut_aucs[:, j]
+    print(f"{b:16s}  {col.min():10.3f}  {col.max():11.3f}   {col.mean():12.3f}   {full_row[j]:8.3f}   {col.mean() - full_row[j]:+10.3f}")
