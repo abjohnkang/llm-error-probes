@@ -1,6 +1,7 @@
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results" / "qwen2.5-3b-instruct_n14042_seed0"
@@ -34,6 +35,10 @@ def draw(labels, df, colors, title, out, notes=None, clear=None, subtitle=None):
             ax.text(i, hi + 0.018, notes[i], ha="center", fontsize=8.5,
                     color="black" if clear[i] else "gray",
                     fontweight="bold" if clear[i] else "normal")
+    # Same legend on both charts: what the two bar colors mean.
+    ax.legend(handles=[Patch(color=GRAY, label="Without hidden states"),
+                       Patch(color=BLUE, label="Uses the probe (hidden states)")],
+              loc="upper left", frameon=False, fontsize=9)
     ax.spines[["top", "right"]].set_visible(False)
     plt.tight_layout()
     fig.savefig(out, dpi=200)
