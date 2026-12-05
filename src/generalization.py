@@ -48,11 +48,13 @@ conf = np.log(probs[:, :3].sum(axis=1))
 # numbers below are the context for everything that follows. Confidence is
 # the bar the probe has to beat inside each category.
 # ---------------------------------------------------------------------------
+conf_auc = {}  # test category -> (AUROC, CI low, CI high), saved in section 7
 print(f"{'category':16s} {'train':>6s} {'errors':>7s} {'test':>6s} {'errors':>7s} {'wrong':>6s}   confidence AUROC (test)")
 for c in CATEGORIES:
     tr = train & (category == c)
     te = test & (category == c)
     auc, lo, hi = auroc_ci(y[te], conf[te])
+    conf_auc[c] = (auc, lo, hi)
     print(f"{c:16s} {tr.sum():6d} {y[tr].sum():7d} {te.sum():6d} {y[te].sum():7d} {y[te].mean():6.0%}   "
           f"{auc:.3f}  [{lo:.3f}, {hi:.3f}]")
 
@@ -78,11 +80,13 @@ def new_probe():
 full_probe = new_probe().fit(X[train], y[train])
 full_scores = full_probe.predict_proba(X)[:, 1]  # one score per question
 
+full = {}  # test category -> (AUROC, CI low, CI high, diff, CI low, CI high, p)
 print(f"\n{'category':16s} full probe AUROC        probe - confidence")
 for c in CATEGORIES:
     te = test & (category == c)
     auc, lo, hi = auroc_ci(y[te], full_scores[te])
     d, dlo, dhi, p = paired_diff_ci(y[te], full_scores[te], conf[te])
+    full[c] = (auc, lo, hi, d, dlo, dhi, p)
     clear = "clear" if dlo > 0 else ""
     print(f"{c:16s} {auc:.3f}  [{lo:.3f}, {hi:.3f}]   {d:+.3f}  [{dlo:+.3f}, {dhi:+.3f}]  {clear}")
 
@@ -163,3 +167,43 @@ for b in CATEGORIES:
         vs_home[a, b] = (d, lo, hi, p)
         mark = "clear drop" if hi < 0 else "clear gain" if lo > 0 else ""
         print(f"  trained on {a:16s} {d:+.3f}  [{lo:+.3f}, {hi:+.3f}]  {mark}")
+
+# ---------------------------------------------------------------------------
+# 7. Save
+# One row per (trained on, tested on) pair:
+#   - "confidence": no training, the bar to beat in each test category
+#   - "all categories": the full probe (section 3), compared to confidence
+#   - each category's probe (section 4); off the diagonal, compared to the
+#     home probe (section 6). The diagonal is the home probe, so it has no
+#     comparison.
+# The size check (section 5) is not saved: it is one sentence in the README.
+# ---------------------------------------------------------------------------
+def diff_cols(compared_to, d, lo, hi, p):
+    return {"compared_to": compared_to, "diff": d, "diff_low": lo, "diff_high": hi, "p": p}
+
+rows = []
+for b in CATEGORIES:
+    auc, lo, hi = conf_auc[b]
+    rows.append({"trained_on": "confidence", "tested_on": b,
+                 "auroc": auc, "ci_low": lo, "ci_high": hi})
+for b in CATEGORIES:
+    auc, lo, hi, *diff = full[b]
+    rows.append({"trained_on": "all categories", "tested_on": b, "n_train": train.sum(),
+                 "auroc": auc, "ci_low": lo, "ci_high": hi, **diff_cols("confidence", *diff)})
+for a in CATEGORIES:
+    for b in CATEGORIES:
+        auc, lo, hi = grid[a, b]
+        row = {"trained_on": a, "tested_on": b, "n_train": (train & (category == a)).sum(),
+               "auroc": auc, "ci_low": lo, "ci_high": hi}
+        if a != b:
+            row.update(diff_cols("home probe", *vs_home[a, b]))
+        rows.append(row)
+
+out = os.path.join("results", run)
+os.makedirs(out, exist_ok=True)
+# Int64 keeps n_train a whole number, with empty cells for confidence.
+df = pd.DataFrame(rows).astype({"n_train": "Int64"})
+df = df[["trained_on", "tested_on", "n_train", "auroc", "ci_low", "ci_high",
+         "compared_to", "diff", "diff_low", "diff_high", "p"]]
+df.to_csv(os.path.join(out, "generalization.csv"), index=False)
+print(f"\nsaved {out}/generalization.csv")
