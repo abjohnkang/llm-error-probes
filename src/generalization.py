@@ -84,3 +84,28 @@ for c in CATEGORIES:
     d, dlo, dhi, p = paired_diff_ci(y[te], full_scores[te], conf[te])
     clear = "clear" if dlo > 0 else ""
     print(f"{c:16s} {auc:.3f}  [{lo:.3f}, {hi:.3f}]   {d:+.3f}  [{dlo:+.3f}, {dhi:+.3f}]  {clear}")
+
+# ---------------------------------------------------------------------------
+# 4. The main grid: train on ONE category, test on EVERY category
+# Rows = the category the probe was trained on (all of its train questions).
+# Columns = the category it is tested on (that category's test questions).
+# The diagonal is "home": trained and tested on the same category. Off the
+# diagonal, the probe never saw a single question from the test category.
+# Read down a column to compare probes on the same test questions.
+# Categories have different train sizes (2,112 to 3,294); section 5 checks
+# whether size alone explains the differences.
+# ---------------------------------------------------------------------------
+scores = {}  # train category -> one score per question (used again later)
+grid = {}    # (train category, test category) -> (AUROC, CI low, CI high)
+for a in CATEGORIES:
+    tr = train & (category == a)
+    scores[a] = new_probe().fit(X[tr], y[tr]).predict_proba(X)[:, 1]
+    for b in CATEGORIES:
+        te = test & (category == b)
+        grid[a, b] = auroc_ci(y[te], scores[a][te])
+
+print("\ntrained on (rows) -> tested on (columns): AUROC [95% CI]")
+print(f"{'':16s} " + " ".join(f"{b:>20s}" for b in CATEGORIES))
+for a in CATEGORIES:
+    cells = [f"{grid[a, b][0]:.3f} [{grid[a, b][1]:.3f}, {grid[a, b][2]:.3f}]" for b in CATEGORIES]
+    print(f"{a:16s} " + " ".join(f"{cell:>20s}" for cell in cells))
