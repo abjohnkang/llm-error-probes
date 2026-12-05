@@ -139,3 +139,27 @@ print(f"{'tested on':16s}  lowest cut  highest cut   mean of cuts   all {len(hum
 for j, b in enumerate(CATEGORIES):
     col = cut_aucs[:, j]
     print(f"{b:16s}  {col.min():10.3f}  {col.max():11.3f}   {col.mean():12.3f}   {full_row[j]:8.3f}   {col.mean() - full_row[j]:+10.3f}")
+
+# ---------------------------------------------------------------------------
+# 6. Is each probe worse on a category it never saw than that category's own
+#    probe?
+# For each test category (column), compare every other probe with the home
+# probe (the diagonal cell) on the SAME test questions, with a paired
+# bootstrap. A difference is clear only if its whole CI is on one side of 0.
+# Read the CI, not p: p from paired_diff_ci is one-sided ("did a fail to beat
+# b?"), so it can't show a clear drop.
+# 12 tests (4 columns x 3 other probes): even with no real differences, about
+# 1 in 20 tests looks clear by luck, so a single clear result may be chance.
+# ---------------------------------------------------------------------------
+vs_home = {}  # (train category, test category) -> (diff, CI low, CI high, p)
+print("\nprobe from another category - home probe, on the same test questions")
+for b in CATEGORIES:
+    te = test & (category == b)
+    print(f"tested on {b} (home {grid[b, b][0]:.3f})")
+    for a in CATEGORIES:
+        if a == b:
+            continue
+        d, lo, hi, p = paired_diff_ci(y[te], scores[a][te], scores[b][te])
+        vs_home[a, b] = (d, lo, hi, p)
+        mark = "clear drop" if hi < 0 else "clear gain" if lo > 0 else ""
+        print(f"  trained on {a:16s} {d:+.3f}  [{lo:+.3f}, {hi:+.3f}]  {mark}")
