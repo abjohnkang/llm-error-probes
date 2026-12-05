@@ -1,10 +1,26 @@
+"""Bar charts for the slides: Experiment 3 (how early) and Experiment 2 (probe vs shortcuts).
+
+Usage:
+    python scripts/plot_bars.py data/qwen2.5-3b-instruct_n14042_seed0
+
+Reads results/<run name>/baselines.csv, probe_best.csv and shortcut_check.csv
+(made by src/baselines.py, src/probe.py and src/shortcut_check.py). No model
+or hidden states needed.
+
+Saves figures/stages.png           "How early can we tell?"
+      figures/probe_vs_shortcuts.png  "Does the probe add something new?"
+"""
+import os, sys
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = ROOT / "results" / "qwen2.5-3b-instruct_n14042_seed0"
+# Same argument as the other scripts. Only the run name (the last part of the
+# path) is used, so data/<run> and results/<run> both work.
+run = os.path.basename(sys.argv[1].rstrip("/"))
+RES = ROOT / "results" / run
 FIG = ROOT / "figures"
 FIG.mkdir(exist_ok=True)
 GRAY, BLUE = "#9aa0a6", "#2b6cb0"
