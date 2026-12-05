@@ -7,6 +7,8 @@ RES = ROOT / "results" / "qwen2.5-3b-instruct_n14042_seed0"
 FIG = ROOT / "figures"
 FIG.mkdir(exist_ok=True)
 GRAY, BLUE = "#9aa0a6", "#2b6cb0"
+# What the model had read when its hidden states were taken (see src/prompts.py).
+STAGE_NAMES = {1: "question only", 2: "+ options", 3: "+ model's answer"}
 
 
 def draw(labels, df, colors, title, out, notes=None):
@@ -40,7 +42,7 @@ a = pd.concat([
     probe.loc[[1, 2, 3], cols],
 ]).reset_index(drop=True)
 labels_a = ["Confidence", "Subject only", "Text only\n(question + options)",
-            "Chosen letter only", "Stage 1 probe", "Stage 2 probe", "Stage 3 probe"]
+            "Chosen letter only"] + [f"Stage {st} probe\n({STAGE_NAMES[st]})" for st in [1, 2, 3]]
 draw(labels_a, a, [GRAY] * 4 + [BLUE] * 3,
      "How early can we tell?", FIG / "stages.png")
 
@@ -55,7 +57,7 @@ for _, r in s.iterrows():
         labels_b.append("Conf + Subject\n+ Text"); notes.append(None)
     else:
         st = int(r["stage"])
-        labels_b.append(f"Conf + Subject + Text\n+ Stage {st} probe")
+        labels_b.append(f"Conf + Subject + Text\n+ Stage {st} probe\n({STAGE_NAMES[st]})")
         notes.append(f"{r['diff']:+.3f} [{r['diff_low']:+.3f}, {r['diff_high']:+.3f}]")
 colors_b = [BLUE if n else GRAY for n in notes]
 draw(labels_b, s, colors_b, "Does the probe add something new?",
