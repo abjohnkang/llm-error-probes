@@ -14,8 +14,11 @@ Uses stage 3 (after the model's answer) at the layer probe.py chose on val.
 import os, sys, json
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-from evaluate import auroc_ci
+from evaluate import auroc_ci, paired_diff_ci
 
 # One fixed order for the categories, used everywhere (script, CSV and plot).
 CATEGORIES = ["Humanities", "Other", "STEM", "Social Sciences"]
@@ -51,3 +54,33 @@ for c in CATEGORIES:
     auc, lo, hi = auroc_ci(y[te], conf[te])
     print(f"{c:16s} {tr.sum():6d} {y[tr].sum():7d} {te.sum():6d} {y[te].sum():7d} {y[te].mean():6.0%}   "
           f"{auc:.3f}  [{lo:.3f}, {hi:.3f}]")
+
+# ---------------------------------------------------------------------------
+# 3. The full probe (trained on ALL train questions), category by category
+# Before testing on unseen categories, check the normal case: a probe that saw
+# every category in training. Does it beat confidence inside each category?
+# Paired bootstrap on the same test questions; a gain is clear only if its
+# whole CI is above 0 (read the CI, not p: p here is one-sided).
+# Stage 3, at the layer probe.py chose on val (read from probe_best.csv, so no
+# layer number is typed in by hand). Same probe as probe.py (C=0.01).
+# ---------------------------------------------------------------------------
+run = os.path.basename(folder)
+best = pd.read_csv(os.path.join("results", run, "probe_best.csv"))
+layer = int(best.loc[best.stage == 3, "layer"].iloc[0])
+X = np.load(os.path.join(folder, "stage3.npy"), mmap_mode="r")
+X = np.asarray(X[:, layer], dtype=np.float32)  # one layer: (questions, 2048)
+print(f"\nstage 3, layer {layer}")
+
+def new_probe():
+    return make_pipeline(StandardScaler(), LogisticRegression(C=0.01, max_iter=2000))
+
+full_probe = new_probe().fit(X[train], y[train])
+full_scores = full_probe.predict_proba(X)[:, 1]  # one score per question
+
+print(f"\n{'category':16s} full probe AUROC        probe - confidence")
+for c in CATEGORIES:
+    te = test & (category == c)
+    auc, lo, hi = auroc_ci(y[te], full_scores[te])
+    d, dlo, dhi, p = paired_diff_ci(y[te], full_scores[te], conf[te])
+    clear = "clear" if dlo > 0 else ""
+    print(f"{c:16s} {auc:.3f}  [{lo:.3f}, {hi:.3f}]   {d:+.3f}  [{dlo:+.3f}, {dhi:+.3f}]  {clear}")
