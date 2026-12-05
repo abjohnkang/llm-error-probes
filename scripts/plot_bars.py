@@ -16,11 +16,11 @@ def draw(labels, df, colors, title, out, notes=None, clear=None, subtitle=None):
     """notes: text above each bar (or None). clear[i] = True draws note i in
     bold dark text, False in plain gray."""
     err = [df["auroc"] - df["ci_low"], df["ci_high"] - df["auroc"]]
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    fig, ax = plt.subplots(figsize=(12, 6))  # wide enough for flat labels
     x = range(len(labels))
     ax.bar(x, df["auroc"], yerr=err, capsize=5, color=colors)
     ax.set_xticks(list(x))
-    ax.set_xticklabels(labels, rotation=20, ha="right")
+    ax.set_xticklabels(labels, fontsize=9.5)  # flat (not tilted): easier to read
     ax.set_ylim(0.5, df["ci_high"].max() + 0.05)
     ax.set_ylabel("AUROC (0.5 = random)")
     if subtitle:
@@ -55,7 +55,7 @@ a = pd.concat([
     probe.loc[[1, 2, 3], cols],
 ]).reset_index(drop=True)
 labels_a = ["Confidence", "Subject only", "Text only\n(question + options)",
-            "Chosen letter only"] + [f"Stage {st} probe\n({STAGE_NAMES[st]})" for st in [1, 2, 3]]
+            "Chosen letter\nonly"] + [f"Stage {st} probe\n({STAGE_NAMES[st]})" for st in [1, 2, 3]]
 draw(labels_a, a, [GRAY] * 4 + [BLUE] * 3,
      "How early can we tell?", FIG / "stages.png")
 
