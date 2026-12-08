@@ -105,6 +105,57 @@ The probe beats confidence, but it might only have learned shortcuts that need n
 
 </details>
 
+### Experiment 3: how early can we tell?
+
+Each stage's probe (at its chosen layer) next to simple scores that need no look inside the model: confidence, the question's subject, the text of the question and its options, and which letter the model chose.
+
+![AUROC of confidence, subject only, text only, chosen letter only, and the probe at each of the three stages](figures/stages.png)
+
+- **With the question only (stage 1),** the probe (0.673 [0.652, 0.693]) is about as good as knowing the subject (0.666 [0.647, 0.686]) or reading the text (0.656 [0.635, 0.675]). Before the model has seen the options, its hidden states say little beyond what kind of question it is.
+- **Once the model has read the options (stage 2),** the probe passes confidence (0.768, +0.020 [+0.006, +0.034]). Stage 2 is also the moment the model answers: its confidence is read from the same pass.
+- **After the answer (stage 3),** the probe reaches 0.774.
+
+<details>
+<summary>Details</summary>
+
+Every simple score we tried, on the test questions:
+
+| Score | AUROC |
+|---|---|
+| Confidence (log of the probability left for the other three letters) | 0.748 [0.732, 0.766] |
+| Margin (top probability minus the second) | 0.748 [0.731, 0.765] |
+| Entropy of the A/B/C/D probabilities | 0.749 [0.732, 0.766] |
+| Subject (57 subjects) | 0.666 [0.647, 0.686] |
+| Text only (TF-IDF on the question and its options) | 0.656 [0.635, 0.675] |
+| Question length | 0.611 [0.589, 0.632] |
+| Category (4 groups of subjects) | 0.583 [0.562, 0.604] |
+| Chosen letter only | 0.564 [0.544, 0.585] |
+
+Margin and entropy are as good as confidence, but not better, so confidence is the baseline used everywhere. Data: `baselines.csv`, made by `src/baselines.py`. Figure: `scripts/plot_bars.py`.
+
+</details>
+
+### Experiment 4: does the probe work on categories it never saw?
+
+MMLU's subjects fall into 4 categories: Humanities, Other, STEM and Social Sciences. We trained one probe per category, on that category's train questions only (stage 3, layer 30), and tested each on every category. If a probe trained on STEM still catches mistakes on Humanities questions, it learned something general about the model being wrong.
+
+![Grid of AUROC for probes trained on one category and tested on each category, plus rows for confidence and for the probe trained on all categories](figures/generalization.png)
+
+- **Mostly, yes.** On Other, STEM and Social Sciences, a probe that never saw the category does about as well as that category's own probe: 8 of these 9 comparisons show no clear difference.
+- **Humanities is the exception.** There, every probe from another category is clearly worse than the Humanities probe (0.780): Other −0.041 [−0.071, −0.014], STEM −0.068 [−0.097, −0.040], Social Sciences −0.088 [−0.122, −0.056].
+- **Humanities is also the only category where the probe clearly beats confidence** (+0.066 [+0.036, +0.095], probe trained on all categories). In the other three, the difference is between −0.010 and +0.014 and not clear. We did not plan this comparison in advance, so treat it as a lead, not a finding.
+- **One cell is probably chance.** The Other probe does better on Social Sciences than Social Sciences' own probe (+0.047 [+0.010, +0.084]). With 12 comparisons, about one can look clear by luck.
+
+<details>
+<summary>Details</summary>
+
+- **Sizes:** train 3,294 / 2,270 / 2,112 / 2,153 questions and test 941 / 648 / 604 / 616 (Humanities / Other / STEM / Social Sciences). With 600–900 test questions per category, the intervals are about ±0.04, so small differences can't be seen.
+- **The categories differ:** the model is wrong on 45% of Humanities questions but only 28% of Social Sciences ones, and confidence is weaker in Humanities and STEM (0.711, 0.715) than in Other and Social Sciences (0.773, 0.770).
+- **Train size check:** Humanities has the most train questions. Cut to 2,112 (the smallest category's size) with 10 different random cuts, its probe drops by only 0.005–0.011 on average, so size does not explain the Humanities results. A single random cut is unreliable, though: one cell moved from 0.655 to 0.706 depending on the cut. So each category is trained on all of its train questions.
+- Each comparison is paired: two probes scored on the same test questions. Data: `generalization.csv`, made by `src/generalization.py` (read the `diff_low` and `diff_high` columns; its `p` column is one-sided). Figure: `scripts/plot_generalization.py`.
+
+</details>
+
 ## Run it yourself
 
 ### Requirements
