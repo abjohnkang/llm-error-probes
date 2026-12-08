@@ -4,14 +4,16 @@ Do AI models know when they're wrong? We give Qwen2.5-3B-Instruct multiple-choic
 
 DAIS Club research project. Full plan: [DAIS_PROJECT_OVERVIEW.md](DAIS_PROJECT_OVERVIEW.md)
 
-## Requirements
+## Run it yourself
+
+### Requirements
 
 - macOS on Apple Silicon (M1 or later). The scripts run the model on the Mac GPU (MPS).
 - 16 GB RAM
 - Python 3.14
 - About 7 GB of free disk space for the model
 
-## Setup
+### Setup
 
 ```bash
 mkdir -p ~/src && cd ~/src
@@ -37,7 +39,7 @@ cd ~/src/llm-error-probes
 source .venv/bin/activate
 ```
 
-## Run
+### Try it
 
 Ask the model one question and see its A/B/C/D probabilities:
 
@@ -55,29 +57,15 @@ python scripts/pilot.py Qwen/Qwen2.5-3B-Instruct 400    # ~25 min, more reliable
 
 AUROC: 0.5 = coin flip, 1.0 = perfect. The baseline to beat is the model's own confidence.
 
-## How we work
-
-Never push directly to `main`. Every change goes through a pull request.
-
-```bash
-git checkout main
-git pull                                  # start from the latest main
-git checkout -b <short-description>       # make your own branch
-# ...edit files...
-git add <files>
-git commit -m "Describe the change"
-git push -u origin <short-description>
-gh pr create --fill                       # open a pull request
-```
-
-After the PR is reviewed and merged on GitHub:
-
-```bash
-git checkout main
-git pull
-```
-
 ## Repo layout
 
 - `scripts/`: `one_question.py` (demo) and `pilot.py` (proof of concept for the full pipeline)
 - `requirements.txt`: exact package versions
+
+## Contributing
+
+Team members: see [CONTRIBUTING.md](CONTRIBUTING.md) for how we make changes (branches and pull requests).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
