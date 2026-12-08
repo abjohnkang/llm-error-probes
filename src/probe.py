@@ -1,7 +1,7 @@
 """Step 3 of the pipeline: train a probe on every layer and score it on the test set.
 
 Usage:
-    python src/probe.py data/qwen2.5-3b-instruct_n200_seed0
+    python src/probe.py data/qwen2.5-3b-instruct_n14042_seed0
 
 For each stage and each layer: train logistic regression on the train split,
 predict "probability this answer is wrong" for the test split, and score it
@@ -128,4 +128,6 @@ df.insert(0, "baseline_confidence", base)
 df.to_csv(os.path.join(out, "probe_layers.csv"), index=False)
 pd.DataFrame(bests).to_csv(os.path.join(out, "probe_best.csv"), index=False)  # one row per stage
 print(f"\nsaved {out}/probe_layers.csv and probe_best.csv")
-print("Note: with few val/test questions the chosen layer and intervals are unreliable. Read them on the full run.")
+# Warn only on small test runs (like --n 200); the full run has 2,809 test questions.
+if test.sum() < 1000:
+    print("Note: with few val/test questions the chosen layer and intervals are unreliable. Read them on the full run.")
