@@ -1,8 +1,21 @@
 # llm-error-probes
 
-Do AI models know when they're wrong? We give Qwen2.5-3B-Instruct multiple-choice questions from MMLU, record its hidden states at every layer, and train small classifiers (probes) to predict when its answer will be wrong. The model itself is never trained or changed.
+**Can we tell when an AI's answer is wrong by reading its hidden states?**
 
-DAIS Club research project. Full plan: [DAIS_PROJECT_OVERVIEW.md](DAIS_PROJECT_OVERVIEW.md)
+We give Qwen2.5-3B-Instruct all 14,042 multiple-choice questions from MMLU, record its hidden states at every layer, and train small classifiers (probes) to predict when its answer is wrong. The model itself is never trained or changed. A DAIS Club research project.
+
+[How it works](#how-it-works) · [Results](#results) · [Limitations](#limitations) · [Run it yourself](#run-it-yourself)
+
+## TL;DR
+
+- **The hidden states hold more than the model's confidence shows.** A linear probe on the hidden states right after the model's answer flags wrong answers with AUROC 0.774 [0.757, 0.791], against 0.748 for the model's own confidence: +0.026 [+0.010, +0.042].
+- **It is not just a shortcut.** On top of confidence, the question's subject and the wording of the question and its options (TF-IDF), the probe still adds +0.029 [+0.020, +0.037].
+- **The signal appears once the model has read the options (stage 2).** With the question alone (stage 1), it adds nothing beyond subject and wording.
+- **It mostly transfers between subject categories, except Humanities.** Humanities is the only category where the probe clearly beats confidence (+0.066 [+0.036, +0.095]), and the one category that probes trained on other categories don't transfer to. The comparison with confidence was not planned in advance, so treat it as a lead.
+
+![Test AUROC of the probe at every layer, one line per stage, with the confidence baseline as a dashed line](figures/layers.png)
+
+*Where the signal appears: test AUROC of a probe at every layer of the model, for each of the three stages. The dashed line is the model's own confidence; the dots are the layers chosen on the validation set. Brackets in this README are 95% confidence intervals on the 2,809 test questions.*
 
 ## How it works
 
@@ -53,9 +66,7 @@ All numbers are AUROC on the 2,809 test questions, with 95% confidence intervals
 
 ### Experiment 1: where in the model is the signal?
 
-We trained a separate probe on every layer at every stage.
-
-![Test AUROC of the probe at every layer, one line per stage, with the confidence baseline as a dashed line](figures/layers.png)
+We trained a separate probe on every layer at every stage. The figure at the top of this page shows the result.
 
 - **After the answer (stage 3),** the signal jumps between layers 21 and 22 (0.706 → 0.761) and stays around 0.76–0.78 up to the last layer.
 - **With the options (stage 2),** it rises more slowly, from layer 21 to layer 29 (0.699 → 0.770).
