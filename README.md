@@ -156,6 +156,33 @@ MMLU's subjects fall into 4 categories: Humanities, Other, STEM and Social Scien
 
 </details>
 
+## What this project checks, and prior work
+
+Reading a model's hidden states to tell whether it is right is not a new idea. Azaria & Mitchell (2023) trained a classifier on hidden states to tell true statements from false ones. Orgad et al. (2024) found that this kind of information is concentrated at the exact answer tokens, and that error detectors transfer poorly between datasets: much of what does transfer can be matched by the output logits alone. Kadavath et al. (2022) found that models can be trained to predict whether they know the answer to a question before proposing one.
+
+This project checks three things in one setting (Qwen2.5-3B-Instruct on all of MMLU):
+
+- **When the signal appears:** three moments compared on the same questions, from the question alone to after the answer (Experiments 1 and 3). Stage 3 is read at the answer letter, the kind of position Orgad et al. found most informative.
+- **Whether it is more than the model's confidence and simple shortcuts,** using a combiner that never learns from scores the models made on their own training questions (Experiment 2).
+- **Whether it transfers between subject categories within one dataset** (Experiment 4). This is a smaller step than Orgad et al.'s transfer between datasets.
+
+References:
+
+- Azaria, A., & Mitchell, T. (2023). [The Internal State of an LLM Knows When It's Lying](https://arxiv.org/abs/2304.13734). Findings of EMNLP 2023.
+- Hendrycks, D., et al. (2021). [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300). ICLR 2021. (MMLU)
+- Kadavath, S., et al. (2022). [Language Models (Mostly) Know What They Know](https://arxiv.org/abs/2207.05221). arXiv:2207.05221.
+- Orgad, H., et al. (2024). [LLMs Know More Than They Show: On the Intrinsic Representation of LLM Hallucinations](https://arxiv.org/abs/2410.02707). arXiv:2410.02707.
+
+## Limitations
+
+- **One model and one dataset.** Qwen2.5-3B-Instruct on 4-option multiple choice (MMLU). Larger models, or questions with open-ended answers, may behave differently.
+- **One extraction run:** one prompt (version v1) and one random seed (0). Different wording could change the model's answers and what the probe finds.
+- **One split.** The confidence intervals cover which test questions happen to be drawn, not what would change with a different train/validation/test split.
+- **A linear probe only** (logistic regression, with C fixed in advance from the pilot). A nonlinear probe might find more.
+- **The text baseline is TF-IDF,** a simple word-count model, not sentence embeddings. A stronger text model might explain part of the probe's gain in Experiment 2.
+- **The gains are modest:** +0.026 over confidence and +0.029 beyond confidence, subject and text. They show the information is there; they don't make a practical error detector yet.
+- **Experiment 4 is small and partly exploratory:** 600–900 test questions per category (intervals of about ±0.04), 12 comparisons (about one can look clear by chance), and the Humanities comparison with confidence was not planned in advance.
+
 ## Run it yourself
 
 ### Requirements
