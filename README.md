@@ -47,6 +47,64 @@ The setup in short:
 - **The split:** 70% train (9,829 questions), 10% validation (1,404) and 20% test (2,809), balanced by right/wrong and by subject category. The layer for each stage is chosen on validation, and the test split is used only for the reported numbers.
 - **The score:** AUROC, the chance that a randomly chosen wrong answer gets a higher score than a randomly chosen right one (0.5 = coin flip, 1.0 = perfect). Brackets are 95% bootstrap confidence intervals (1,000 resamples). Comparisons between two scores are paired: both are resampled on the same test questions.
 
+## Results
+
+All numbers are AUROC on the 2,809 test questions, with 95% confidence intervals in brackets. A difference is called clear only when its whole interval is on one side of zero. Every number comes from the CSVs in [`results/qwen2.5-3b-instruct_n14042_seed0/`](results/qwen2.5-3b-instruct_n14042_seed0/).
+
+### Experiment 1: where in the model is the signal?
+
+We trained a separate probe on every layer at every stage.
+
+![Test AUROC of the probe at every layer, one line per stage, with the confidence baseline as a dashed line](figures/layers.png)
+
+- **After the answer (stage 3),** the signal jumps between layers 21 and 22 (0.706 → 0.761) and stays around 0.76–0.78 up to the last layer.
+- **With the options (stage 2),** it rises more slowly, from layer 21 to layer 29 (0.699 → 0.770).
+- **With the question only (stage 1),** it stays between 0.65 and 0.69 at every layer after the embeddings, below the model's own confidence (0.748).
+
+At the layer chosen on validation (the dots in the figure), compared with confidence on the same test questions:
+
+| Stage | Layer | Probe AUROC | Probe − confidence |
+|---|---|---|---|
+| 1: question only | 24 | 0.673 [0.652, 0.693] | −0.075 [−0.097, −0.054] |
+| 2: + options | 36 | 0.768 [0.751, 0.785] | +0.020 [+0.006, +0.034] |
+| 3: + model's answer | 30 | 0.774 [0.757, 0.791] | +0.026 [+0.010, +0.042] |
+| Confidence alone | | 0.748 [0.732, 0.766] | |
+
+<details>
+<summary>Details</summary>
+
+- The lines show the test AUROC at every layer, so their highest points are not the reported numbers: picking the layer by its test score would be peeking at the test set. The reported layer is the one with the best validation AUROC. The test peaks are a little higher (stage 1: layer 26, 0.687; stage 2: layer 32, 0.772; stage 3: layer 35, 0.778).
+- At layer 0 (the embeddings), stages 1 and 2 score exactly 0.500. That layer only sees the last token, which is the same chat-format token for every question, so the probe cannot tell questions apart. Stage 3's last token is the chosen letter, so at layer 0 the probe can only learn which letter was picked: 0.564, the same as the "chosen letter only" baseline.
+- Data: `probe_layers.csv` (every stage and layer) and `probe_best.csv` (the chosen layers). Figure: `scripts/plot_layers.py`.
+
+</details>
+
+### Experiment 2: does the probe add something new?
+
+The probe beats confidence, but it might only have learned shortcuts that need no look inside the model: which subject the question is from, or what the question and its options say. So we first combined confidence with a subject score and a text score (TF-IDF on the question and its four options), then checked whether adding the probe on top still helps.
+
+![AUROC of confidence, confidence + subject + text, and the same plus each stage's probe, with the gain from the probe above each blue bar](figures/probe_vs_shortcuts.png)
+
+| Detector | AUROC | Gain over the row it builds on |
+|---|---|---|
+| Confidence | 0.748 [0.732, 0.766] | |
+| Confidence + subject + text | 0.756 [0.739, 0.773] | +0.007 [+0.002, +0.013] over confidence |
+| … + stage 1 probe | 0.757 [0.741, 0.775] | +0.002 [−0.002, +0.005] |
+| … + stage 2 probe | 0.774 [0.758, 0.791] | +0.018 [+0.010, +0.026] |
+| … + stage 3 probe | 0.784 [0.768, 0.801] | +0.029 [+0.020, +0.037] |
+
+- **From stage 2 on, the hidden states hold information about mistakes** that confidence, subject and wording do not. The stage 3 probe adds +0.029, more than all three of those shortcuts add to confidence together (+0.007).
+- **With the question only (stage 1), the probe adds nothing detectable.** What it knows at that point, subject and wording already cover.
+
+<details>
+<summary>Details</summary>
+
+- **How the scores are combined:** a logistic regression on the train split, with the inputs standardized. Subject and text enter as log-odds, so every input is on a log scale like confidence. The probe rows use the layer chosen on validation for each stage.
+- **Avoiding a leak:** each train question's subject, text and probe scores come from a model that never saw that question (5-fold cross-validation). This matters: scored on its own train questions, the text model reaches 0.925 AUROC because it memorized them, against 0.673 when cross-validated. A combiner trained on the memorized scores trusts the text far too much, and in our test it ended up below confidence alone.
+- Data: `shortcut_check.csv`, made by `src/shortcut_check.py`. Figure: `scripts/plot_bars.py`.
+
+</details>
+
 ## Run it yourself
 
 ### Requirements
