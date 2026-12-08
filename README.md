@@ -187,10 +187,10 @@ References:
 
 ### Requirements
 
-- macOS on Apple Silicon (M1 or later). The scripts run the model on the Mac GPU (MPS).
-- 16 GB RAM
-- Python 3.14
-- About 7 GB of free disk space for the model
+- Python 3.14 and the exact package versions in [`requirements.txt`](requirements.txt).
+- **Tested on** an Apple M3 Mac with 16 GB of RAM, running the model on the Mac's GPU (MPS).
+- **Other computers:** `src/extract.py` and `scripts/one_question.py` also run on an NVIDIA GPU (CUDA) or on the CPU, but we have not tested that, and the CPU is much slower. `scripts/pilot.py` uses the Mac GPU or the CPU. Steps 2 and 3 below need no GPU at all.
+- **Disk:** about 6 GB for the model, plus about 6 GB for the saved hidden states (`data/`).
 
 ### Setup
 
@@ -227,18 +227,68 @@ python scripts/one_question.py         # random question
 python scripts/one_question.py 1234    # a specific question
 ```
 
-Run the pilot: grade the model, extract hidden states, and train a probe for each layer:
+Run the pilot: the whole pipeline on a few questions, in one script (grade the model, extract hidden states, and train a probe for each layer):
 
 ```bash
 python scripts/pilot.py Qwen/Qwen2.5-3B-Instruct 50     # ~1.5 min, quick test
 python scripts/pilot.py Qwen/Qwen2.5-3B-Instruct 400    # ~25 min, more reliable
 ```
 
-AUROC: 0.5 = coin flip, 1.0 = perfect. The baseline to beat is the model's own confidence.
+### Reproduce the results
+
+All results come from one run over all 14,042 MMLU questions. Times are on our M3.
+
+| Step | Script | Writes | Time |
+|---|---|---|---|
+| 1. Extract | `src/extract.py --n 14042` | `data/qwen2.5-3b-instruct_n14042_seed0/`: the model's answers (`meta.csv`) and hidden states (`stage1.npy` to `stage3.npy`) | about 7 hours |
+| | `src/make_splits.py` | `splits.json` in the same folder | seconds |
+| 2. Experiments | `src/probe.py` | `probe_layers.csv`, `probe_best.csv` | about 4 min |
+| | `src/baselines.py` | `baselines.csv` | about 10 s |
+| | `src/shortcut_check.py` | `shortcut_check.csv` | about 35 s |
+| | `src/generalization.py` | `generalization.csv` | about 40 s |
+| 3. Figures | `scripts/plot_layers.py`, `plot_bars.py`, `plot_generalization.py` | the 4 PNGs in `figures/` | seconds |
+
+Step 2 writes to `results/qwen2.5-3b-instruct_n14042_seed0/`. All the commands, in order:
+
+```bash
+# Step 1: run the model (slow, once)
+python src/extract.py --n 14042
+RUN=data/qwen2.5-3b-instruct_n14042_seed0
+python src/make_splits.py $RUN
+
+# Step 2: experiments (read data/, no model needed)
+python src/probe.py $RUN               # run first: the others use the layers it chose (probe_best.csv)
+python src/baselines.py $RUN
+python src/shortcut_check.py $RUN
+python src/generalization.py $RUN
+
+# Step 3: figures (read only results/)
+python scripts/plot_layers.py $RUN
+python scripts/plot_bars.py $RUN
+python scripts/plot_generalization.py $RUN
+```
+
+- **`data/` is not in git:** about 6 GB, too large. The team shares the extracted folder instead of each person running step 1.
+- **The figures need only `results/`,** which is in git, so anyone can redraw them without `data/`.
+- **Steps 2 and 3 are deterministic** (fixed seeds): rerunning them gives the same CSVs, byte for byte.
 
 ## Repo layout
 
-- `scripts/`: `one_question.py` (demo) and `pilot.py` (proof of concept for the full pipeline)
+- `src/`: the pipeline
+  - `data.py`: loads MMLU and maps its 57 subjects to the 4 categories
+  - `prompts.py`: the fixed prompts for the 3 stages
+  - `extract.py`: runs the model on every question and saves its answers and hidden states (step 1)
+  - `make_splits.py`: the fixed train/validation/test split
+  - `evaluate.py`: AUROC with bootstrap confidence intervals, and paired comparisons
+  - `probe.py`: a probe on every stage and layer (Experiments 1 and 3)
+  - `baselines.py`: the simple scores (Experiment 3)
+  - `shortcut_check.py`: does the probe add something new? (Experiment 2)
+  - `generalization.py`: transfer between categories (Experiment 4)
+- `scripts/`: the figures (`plot_layers.py`, `plot_bars.py`, `plot_generalization.py`) and two demos (`one_question.py`, `pilot.py`)
+- `results/qwen2.5-3b-instruct_n14042_seed0/`: every number in this README, as CSVs
+- `figures/`: the 4 figures
+- `data/`: the extracted hidden states (not in git)
+- [`DAIS_PROJECT_OVERVIEW.md`](DAIS_PROJECT_OVERVIEW.md): the plan we started from
 - `requirements.txt`: exact package versions
 
 ## Contributing
