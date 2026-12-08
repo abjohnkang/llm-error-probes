@@ -1,10 +1,9 @@
 """Layer sweep: at which layer does the wrong-answer signal appear?
 
 Usage:
-    python scripts/plot_layers.py
-    python scripts/plot_layers.py results/qwen2.5-3b-instruct_n14042_seed0
+    python scripts/plot_layers.py data/qwen2.5-3b-instruct_n14042_seed0
 
-Reads results already computed by src/probe.py (no new experiment):
+Reads results/<run name>/ (already computed by src/probe.py, no new experiment):
     probe_layers.csv  test AUROC + 95% CI for every stage x layer
     probe_best.csv    the layer chosen on VALIDATION for each stage
 
@@ -24,10 +23,12 @@ import matplotlib.pyplot as plt
 # ---------------------------------------------------------------------------
 # 1. Load the saved results
 # Paths are relative to the repo root, so the script works from any folder.
+# Same argument as the other scripts. Only the run name (the last part of the
+# path) is used, so data/<run> and results/<run> both work.
 # ---------------------------------------------------------------------------
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-folder = sys.argv[1] if len(sys.argv) > 1 else "results/qwen2.5-3b-instruct_n14042_seed0"
-folder = os.path.join(ROOT, folder)
+run = os.path.basename(sys.argv[1].rstrip("/"))
+folder = os.path.join(ROOT, "results", run)
 
 layers = pd.read_csv(os.path.join(folder, "probe_layers.csv"))
 best = pd.read_csv(os.path.join(folder, "probe_best.csv"))
