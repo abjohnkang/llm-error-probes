@@ -1,7 +1,7 @@
 """Step 2 of the pipeline: make the fixed train/val/test split.
 
 Usage:
-    python src/make_splits.py data/qwen2.5-3b-instruct_n200_seed0
+    python src/make_splits.py data/qwen2.5-3b-instruct_n14042_seed0
 
 Writes splits.json into the same folder: 70% train, 10% val, 20% test,
 listed by question id (qid). The whole team uses this one file:

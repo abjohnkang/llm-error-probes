@@ -1,8 +1,8 @@
 """Step 1 of the pipeline: run the model once per question, grade it, and save everything.
 
 Usage:
-    python src/extract.py                 # 200 questions (Week 8)
-    python src/extract.py --n 5000        # full run (Week 9)
+    python src/extract.py                 # 200 questions: a quick test
+    python src/extract.py --n 14042       # all of MMLU, the run our results use (about 7 hours)
 
 Saves to data/<run name>/ (gitignored, the files are large):
     meta.csv       one row per question: id, subject, category, answer, pick, right/wrong, confidence...

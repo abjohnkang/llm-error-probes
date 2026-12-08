@@ -1,7 +1,7 @@
 # Do AI Models Know When They're Wrong?
 ### DAIS Club Research Project — Overview for Members
 
-> **Status:** Planning is done. Next step: set up the repo and start Week 1.
+> **Status (2026-12-08):** The experiments are finished and the results are frozen. The final results are in the [README](README.md). This document is the plan we started from, kept as written, so some details differ from what we did.
 >
 > Short on time? Read the [TL;DR](#1-tldr).
 
