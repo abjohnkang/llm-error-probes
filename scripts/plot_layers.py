@@ -37,10 +37,12 @@ confidence = layers.baseline_confidence.iloc[0]  # same value on every row
 # ---------------------------------------------------------------------------
 # 2. Plot: one line + CI band per stage
 # ---------------------------------------------------------------------------
+# Stage names: same wording as the bar charts (scripts/plot_bars.py), so the
+# slides use one name for each stage.
 STAGES = {
     1: ("Stage 1: question only", "#E69F00"),
-    2: ("Stage 2: question + options", "#0072B2"),
-    3: ("Stage 3: after answer", "#009E73"),
+    2: ("Stage 2: + options", "#0072B2"),
+    3: ("Stage 3: + model's answer", "#009E73"),
 }
 
 fig, ax = plt.subplots(figsize=(9, 5.2))
@@ -55,7 +57,7 @@ for stage, (label, color) in STAGES.items():
     auc = d.loc[d.layer == chosen, "auroc"].iloc[0]
     ax.scatter(chosen, auc, s=70, color=color, edgecolor="white", linewidth=1.5, zorder=5)
     ax.annotate(f"L{chosen}", (chosen, auc), xytext=(0, 9), textcoords="offset points",
-                ha="center", fontsize=9, color=color, fontweight="bold")
+                ha="center", fontsize=9, fontweight="bold")  # text in black; the dot carries the color
 
 # Model's own confidence: the baseline to beat
 ax.axhline(confidence, color="#555555", ls="--", lw=1.3,
