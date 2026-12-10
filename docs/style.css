@@ -178,6 +178,12 @@ section.hero { border-top: none; padding-top: 3.5rem; }
 .group h4 { font-size: 1.05rem; margin: 0; }
 .group > p { margin: 0.15rem 0 0.6rem; }
 
+/* ---------- Limits, references ---------- */
+.plain-list { padding-left: 1.2rem; }
+.plain-list li { margin-bottom: 0.5rem; }
+.refs { padding-left: 1.2rem; font-size: 0.95rem; }
+.refs li { margin-bottom: 0.4rem; }
+
 /* ---------- Figure cards ----------
    The figures are PNGs with a white background (made by the frozen plot
    scripts). Each sits on a deliberate white card, so in dark mode it looks
