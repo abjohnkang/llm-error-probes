@@ -26,17 +26,65 @@
   </header>
 
   <main id="main">
-    <!-- Hero: the question and the result in one sentence (commit 2) -->
+    <!-- Hero: the question and the result in one sentence -->
     <section id="top" class="hero">
       <div class="wrap">
         <h1>Can we tell when an AI's answer is wrong by reading its hidden states?</h1>
+        <p class="lede">A little better than the AI itself can. A simple probe that reads the model's hidden states spots its wrong answers more reliably than the model's own confidence does.</p>
+        <div class="stats">
+          <div class="stat"><span class="stat-number">0.774</span><span class="stat-label">the probe</span></div>
+          <div class="stat"><span class="stat-number">0.748</span><span class="stat-label">the model's own confidence</span></div>
+          <div class="stat"><span class="stat-number">2,809</span><span class="stat-label">test questions the probe never saw</span></div>
+        </div>
+        <p class="muted small">Scores are AUROC: the chance that a wrong answer is ranked as riskier than a right one. 0.5 is guessing, 1.0 is perfect.</p>
+        <p class="actions">
+          <a class="button" href="#explore">Explore the questions</a>
+          <a class="button button-quiet" href="https://github.com/abjohnkang/llm-error-probes">Details on GitHub</a>
+        </p>
       </div>
     </section>
 
-    <!-- The idea in plain words, with the labeled example (commit 2) -->
+    <!-- The idea in plain words, with the labeled example -->
     <section id="idea">
       <div class="wrap">
         <h2>The idea</h2>
+        <p>When an AI model answers a multiple-choice question, it gives each letter, A to D, a probability. The letter with the highest probability is its answer, and how high that probability is shows the model's <strong>confidence</strong>. Confidence already helps: answers the model is less sure about are wrong more often.</p>
+        <p>But inside, the model computes much more than four probabilities. While it reads a question, it holds a list of 2,048 numbers at each of its 37 layers (counting the input layer): its <strong>hidden states</strong>. We asked whether those numbers carry a warning sign that the confidence misses.</p>
+
+        <ol class="steps">
+          <li><strong>Ask.</strong> Qwen2.5-3B-Instruct, a small open model, answers all 14,042 questions of MMLU, a standard test covering 57 subjects. It gets 62.8% right.</li>
+          <li><strong>Read.</strong> We save its hidden states at three moments: after the question, after the four options, and after its answer. The model itself is never trained or changed; we only read it.</li>
+          <li><strong>Learn.</strong> A probe, the simplest kind of classifier (logistic regression), learns from 9,829 questions which hidden-state patterns come with wrong answers.</li>
+          <li><strong>Test.</strong> On 2,809 questions the probe never saw, we check which ranks the wrong answers as riskier: the probe or the model's confidence.</li>
+        </ol>
+
+        <h3 id="example">The clearest case where the probe beat confidence</h3>
+        <!-- Chosen by rule, not by hand: the first question in the group
+             "wrong answers, the probe more suspicious" in data/questions.json
+             (qid 7715), made by scripts/export_site_data.py. -->
+        <div class="example">
+          <p class="question">How many airplanes are in the air worldwide right now (as of 2014)?</p>
+          <ul class="choices">
+            <li class="choice choice-wrong"><span class="letter">A</span> 5,000 <span class="tag">the model's answer: wrong</span></li>
+            <li class="choice choice-right"><span class="letter">B</span> 20,000 <span class="tag">the right answer</span></li>
+            <li class="choice"><span class="letter">C</span> 80,000</li>
+            <li class="choice"><span class="letter">D</span> 320,000</li>
+          </ul>
+          <div class="meters">
+            <div class="meter-row">
+              <span class="meter-label">The model's confidence</span>
+              <div class="meter" role="img" aria-label="Riskier than 30% of test questions"><span style="width: 30%"></span></div>
+              <span class="meter-value">riskier than 30% of test questions</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">The probe</span>
+              <div class="meter" role="img" aria-label="Riskier than 99% of test questions"><span style="width: 99%"></span></div>
+              <span class="meter-value">riskier than 99% of test questions</span>
+            </div>
+          </div>
+          <p class="muted small">The model was more confident about this answer than about 70% of the test questions, so its confidence gave no warning. The probe, reading the hidden states right after the model answered, ranked it near the very top.</p>
+        </div>
+        <p>This is the most extreme case of its kind, not a typical question, and the probe gets things wrong too. Below, you can see <a href="#explore">all 12 questions where the probe and the confidence disagree most</a>, in both directions.</p>
       </div>
     </section>
 
