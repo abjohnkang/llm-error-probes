@@ -102,9 +102,22 @@ function fillSubjects() {
   subjectSelect.value = subjects.includes(previous) ? previous : "";
 }
 
+// A fixed scramble of a question id (the "fmix32" step of MurmurHash3).
+// Sorting by it gives a mixed order that looks random but is the same for
+// every visitor, so the default view shows typical questions, not the
+// probe's most confident picks.
+function scramble(qid) {
+  let h = (qid + 0x9e3779b9) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 // Each sort returns a number for one question; higher comes first.
 // Ties are broken by question id, so the order is always the same.
 const SORTS = {
+  "mixed": q => scramble(q.qid),
   "probe-high": q => q.probe_rank,
   "probe-low": q => -q.probe_rank,
   "conf-high": q => q.conf_rank,
