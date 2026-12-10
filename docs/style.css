@@ -141,6 +141,33 @@ section.hero { border-top: none; padding-top: 3.5rem; }
 .finding h3 { margin-top: 0.25rem; }
 .more { margin: 0; font-size: 0.95rem; }
 
+/* ---------- Question browser ---------- */
+.controls {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 0.75rem;
+}
+.controls[hidden] { display: none; }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.controls .search { grid-column: 1 / -1; }
+.controls select, .controls input {
+  font: inherit; font-size: 0.95rem; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; width: 100%;
+}
+.q-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.q-card { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
+.q-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.85rem; }
+.q-subject { color: var(--text-muted); }
+.badge { font-weight: 700; border: 1px solid; border-radius: 999px; padding: 0 10px; }
+.badge-right { color: var(--right); border-color: var(--right); }
+.badge-wrong { color: var(--wrong); border-color: var(--wrong); }
+.q-text {
+  margin: 0.4rem 0; font-weight: 500; white-space: pre-line;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.q-answer { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.q-card .meters { margin: 0; }
+
 /* ---------- Figure cards ----------
    The figures are PNGs with a white background (made by the frozen plot
    scripts). Each sits on a deliberate white card, so in dark mode it looks
@@ -167,4 +194,5 @@ section.hero { border-top: none; padding-top: 3.5rem; }
   .nav-links { gap: 0.8rem; }
   .stats { grid-template-columns: 1fr; }
   .meter-row { grid-template-columns: 1fr; gap: 4px; }
+  .controls { grid-template-columns: 1fr 1fr; }
 }
