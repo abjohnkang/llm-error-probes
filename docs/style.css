@@ -135,6 +135,12 @@ section.hero { border-top: none; padding-top: 3.5rem; }
 .meter span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
 .meter-value { color: var(--text-muted); }
 
+/* ---------- Findings ---------- */
+.finding { margin-top: 2.5rem; }
+.kicker { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin: 0; }
+.finding h3 { margin-top: 0.25rem; }
+.more { margin: 0; font-size: 0.95rem; }
+
 /* ---------- Figure cards ----------
    The figures are PNGs with a white background (made by the frozen plot
    scripts). Each sits on a deliberate white card, so in dark mode it looks

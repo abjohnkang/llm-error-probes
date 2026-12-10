@@ -88,11 +88,75 @@
       </div>
     </section>
 
-    <!-- What we found: the 4 experiments, each with its figure (commit 3) -->
+    <!-- What we found: the 4 experiments, each with its figure.
+         Same numbers and figures as the README at the results-v1 tag. -->
     <section id="findings">
       <div class="wrap">
         <h2>What we found</h2>
+        <p>Four experiments, all scored on the 2,809 test questions. Numbers in brackets are 95% confidence intervals: the range the true value probably lies in, given which questions happened to land in the test set. A difference counts as clear only if its whole range is on one side of zero.</p>
       </div>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 1</p>
+          <h3>Where in the model is the warning sign?</h3>
+          <p>We trained a separate probe on every layer, at each of the three moments. The warning sign appears in the later layers. After the model's answer, it jumps between layers 21 and 22 and stays high up to the last layer. With the four options, it rises more slowly, from layer 21 to 29. With the question alone, it never reaches the model's own confidence.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/layers.png" width="1800" height="1040" loading="lazy" alt="Line chart of test AUROC across the model's 37 layers, one line per moment. The lines with the options and after the answer rise above the dashed confidence line in the later layers; the question-only line stays below it."></div>
+            <figcaption>Each point is one probe, trained on one layer. Dashed line: the model's confidence (0.748). Dots: the layer picked for each moment using a separate validation set, so the test set was never used to choose.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/results-v1/README.md#experiment-1-where-in-the-model-is-the-signal">All the numbers for Experiment 1</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 2</p>
+          <h3>Is the probe just using a shortcut?</h3>
+          <p>Maybe the probe only learned easy shortcuts that need no look inside the model: that some subjects are harder, or that certain words in a question or its options go with mistakes. So we gave the model's confidence those shortcuts first, a subject score and a word-count score (TF-IDF), and then added the probe on top.</p>
+          <p>The probe still adds something: <strong>+0.029</strong> [+0.020, +0.037] after the model's answer, and +0.018 [+0.010, +0.026] with the options. With the question alone it adds nothing we can detect: whatever it knows at that point, the subject and the wording already cover.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/probe_vs_shortcuts.png" width="2400" height="1200" loading="lazy" alt="Bar chart: confidence alone, confidence plus subject and text, and the same plus the probe at each moment. Adding the probe after the options or after the answer raises the AUROC; adding it with the question only does not."></div>
+            <figcaption>Gray bars use no hidden states; blue bars add the probe. The numbers above the blue bars are the gain over confidence + subject + text.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/results-v1/README.md#experiment-2-does-the-probe-add-something-new">All the numbers for Experiment 2</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 3</p>
+          <h3>How early can we tell?</h3>
+          <p>With the question alone, the probe (0.673) is about as good as simply knowing the question's subject (0.666): before the model has seen the options, its hidden states say little beyond what kind of question it is. Once it has read the options, the probe passes the model's confidence (0.768 against 0.748). That is also the moment the model answers, since its confidence comes from the same step, so the probe gives no earlier warning than the confidence does.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/stages.png" width="2400" height="1200" loading="lazy" alt="Bar chart comparing confidence, subject only, text only and chosen letter only with the probe at each of the three moments. The question-only probe is level with subject only; the probes with the options and after the answer are above confidence."></div>
+            <figcaption>Gray bars: simple scores that need no look inside the model. Blue bars: the probe at each moment, at the layer chosen on the validation set.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/results-v1/README.md#experiment-3-how-early-can-we-tell">All the numbers for Experiment 3</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 4</p>
+          <h3>Does it work on subject categories it never saw?</h3>
+          <p>MMLU's 57 subjects fall into four categories: Humanities, Other, STEM and Social Sciences. We trained a probe on one category only and tested it on every category. Mostly, it carries over: on Other, STEM and Social Sciences, a probe that never saw the category does about as well as that category's own probe.</p>
+          <p><strong>Humanities is the exception.</strong> There, probes trained on other categories are clearly worse (by 0.04 to 0.09). Humanities is also the only category where the probe clearly beats the model's confidence (+0.066 [+0.036, +0.095]). We didn't plan that second comparison in advance, so treat it as a lead, not a finding. One cell in the grid looks like a clear gain (Other on Social Sciences), but with 12 comparisons, about one can look clear by luck.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/generalization.png" width="2200" height="1600" loading="lazy" alt="Grid of AUROC values: rows are the category a probe was trained on, columns the category it was tested on, with extra rows for confidence and for a probe trained on all categories. In the Humanities column, every probe from another category is clearly lower than the Humanities probe."></div>
+            <figcaption>Rows: the category the probe was trained on. Columns: the category it was tested on. Black outline: a probe tested on its own category. Bold: a clear difference from that probe (in the last row, from confidence).</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/results-v1/README.md#experiment-4-does-the-probe-work-on-categories-it-never-saw">All the numbers for Experiment 4</a></p></div>
+      </article>
     </section>
 
     <!-- Question browser and the example groups (commits 4 and 5) -->
