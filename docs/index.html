@@ -6,6 +6,22 @@
   <title>Can we tell when an AI's answer is wrong? | llm-error-probes</title>
   <meta name="description" content="We read the hidden states of Qwen2.5-3B-Instruct to predict when its answers to MMLU questions are wrong. A DAIS Club research project.">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://probes.abjohn.com/">
+
+  <!-- Link preview (what shows when the link is shared). The image needs an
+       absolute URL; preview.png is made by scripts/make_site_preview.py. -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://probes.abjohn.com/">
+  <meta property="og:title" content="Can we tell when an AI's answer is wrong by reading its hidden states?">
+  <meta property="og:description" content="A simple probe on Qwen2.5-3B-Instruct's hidden states spots its wrong answers to MMLU questions better than the model's own confidence: 0.774 vs 0.748 AUROC. Explore all 2,809 test questions.">
+  <meta property="og:image" content="https://probes.abjohn.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The question, the two scores (0.774 for the probe, 0.748 for the model's confidence) and the layer sweep chart.">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
