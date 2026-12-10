@@ -75,7 +75,43 @@ function questionCard(q) {
   meters.append(meterRow("The model's confidence", q.conf_rank));
   meters.append(meterRow("The probe", q.probe_rank));
   li.append(meters);
+
+  li.append(details(q));
   return li;
+}
+
+// The full question and its four options, opened with a click.
+// While it is open, the question text is no longer cut off (see style.css).
+function details(q) {
+  const box = el("details", "q-details");
+  box.append(el("summary", "", "Show the full question and the options"));
+  const choices = el("ul", "choices");
+  q.choices.forEach((choice, i) => {
+    const isPick = i === q.pick;
+    const isAnswer = i === q.answer;
+    const item = el("li", "choice" + (isAnswer ? " choice-right" : isPick ? " choice-wrong" : ""));
+    item.append(el("span", "letter", LETTERS[i]), document.createTextNode(choice));
+    let tag = "";
+    if (isPick && isAnswer) tag = "the model's answer: right";
+    else if (isPick) tag = "the model's answer: wrong";
+    else if (isAnswer) tag = "the right answer";
+    if (tag) item.append(el("span", "tag", tag));
+    choices.append(item);
+  });
+  box.append(choices);
+  box.append(el("p", "muted small", `MMLU test question ${q.qid}, subject: ${subjectName(q.subject)}.`));
+  return box;
+}
+
+// ---------- Where the probe and confidence disagree most ----------
+// The 4 groups are chosen in scripts/export_site_data.py, by one rule:
+// the biggest gap between the probe's rank and confidence's rank.
+
+function showGroups(groups, byQid) {
+  for (const list of document.querySelectorAll("[data-group]")) {
+    const qids = groups[list.dataset.group] || [];
+    list.replaceChildren(...qids.map(qid => questionCard(byQid.get(qid))));
+  }
 }
 
 // ---------- Filters, search and sort ----------
@@ -168,6 +204,7 @@ fetch("data/questions.json")
   })
   .then(data => {
     questions = data.questions;
+    showGroups(data.groups, new Map(questions.map(q => [q.qid, q])));
     fillSubjects();
     applyFilters();
     form.hidden = false;

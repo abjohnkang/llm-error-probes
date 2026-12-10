@@ -168,6 +168,16 @@ section.hero { border-top: none; padding-top: 3.5rem; }
 .q-answer { margin: 0 0 0.5rem; font-size: 0.95rem; }
 .q-card .meters { margin: 0; }
 
+/* ---------- Question details and the disagreement groups ---------- */
+.q-details { margin-top: 0.6rem; }
+.q-details summary { cursor: pointer; color: var(--accent); font-size: 0.95rem; }
+.q-details .choices { margin: 0.6rem 0 0.4rem; }
+.q-details p { margin: 0; }
+.q-card:has(.q-details[open]) .q-text { -webkit-line-clamp: unset; }
+.groups { display: grid; gap: 1.75rem; margin-bottom: 1rem; }
+.group h4 { font-size: 1.05rem; margin: 0; }
+.group > p { margin: 0.15rem 0 0.6rem; }
+
 /* ---------- Figure cards ----------
    The figures are PNGs with a white background (made by the frozen plot
    scripts). Each sits on a deliberate white card, so in dark mode it looks

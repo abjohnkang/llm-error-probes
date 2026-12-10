@@ -84,7 +84,7 @@
           </div>
           <p class="muted small">The model was more confident about this answer than about 70% of the test questions, so its confidence gave no warning. The probe, reading the hidden states right after the model answered, ranked it near the very top.</p>
         </div>
-        <p>This is the most extreme case of its kind, not a typical question, and the probe gets things wrong too. Below, you can see <a href="#explore">all 12 questions where the probe and the confidence disagree most</a>, in both directions.</p>
+        <p>This is the most extreme case of its kind, not a typical question, and the probe gets things wrong too. Below, you can see <a href="#disagree">all 12 questions where the probe and the confidence disagree most</a>, in both directions.</p>
       </div>
     </section>
 
@@ -159,12 +159,43 @@
       </article>
     </section>
 
-    <!-- Question browser (app.js) and the example groups (commit 5) -->
+    <!-- The 4 disagreement groups and the question browser (both filled in by app.js) -->
     <section id="explore">
       <div class="wrap">
         <h2>Explore the questions</h2>
         <p>All 2,809 test questions, with the model's answer and how risky each answer looked to the model's confidence and to the probe. None of these questions were used to train the probe.</p>
         <p class="muted small">Both bars are ranks among the 2,809 test questions, so they are on the same scale: "riskier than 90%" means 90% of the other test questions looked less likely to be wrong. The probe's rank comes from the hidden states right after the model gave its answer (stage 3, layer 30).</p>
+
+        <h3 id="disagree">Where the probe and the confidence disagree most</h3>
+        <p>For every test question, we compare its two ranks. Below are the 3 questions with the biggest gap in each direction, for wrong answers and for right answers: 12 questions chosen by that one rule, not by hand. They are the most extreme disagreements, not typical questions, and they show the probe's worst mistakes as well as its best catches.</p>
+      </div>
+      <div class="wrap-wide">
+        <div class="groups">
+          <div class="group">
+            <h4>Wrong answers: the probe was more suspicious</h4>
+            <p class="muted small">Where the probe beat the confidence by the most.</p>
+            <ul class="q-list" data-group="wrong_probe_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Wrong answers: the confidence was more suspicious</h4>
+            <p class="muted small">Where the confidence beat the probe by the most.</p>
+            <ul class="q-list" data-group="wrong_confidence_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Right answers: the probe was more suspicious</h4>
+            <p class="muted small">The probe's worst false alarms.</p>
+            <ul class="q-list" data-group="right_probe_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Right answers: the confidence was more suspicious</h4>
+            <p class="muted small">The confidence's worst false alarms.</p>
+            <ul class="q-list" data-group="right_confidence_more_suspicious"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <h3 id="all-questions">All 2,809 test questions</h3>
       </div>
       <div class="wrap-wide">
         <form id="browser-controls" class="controls" hidden>
