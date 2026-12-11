@@ -14,6 +14,8 @@ Saves docs/data/questions.json   every test question with the model's answer,
                                  serves docs/, so the site needs its own copies)
 """
 import os, sys, json, shutil
+# Offline: use the MMLU copy already downloaded during setup (README, "Setup").
+# On a fresh machine, run that one-time download first, or this script stops.
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 from pathlib import Path
 import numpy as np

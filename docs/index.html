@@ -162,7 +162,7 @@
         <div class="wrap">
           <p class="kicker">Experiment 4</p>
           <h3>Does it work on subject categories it never saw?</h3>
-          <p>MMLU's 57 subjects fall into four categories: Humanities, Other, STEM and Social Sciences. We trained a probe on one category only and tested it on every category. Mostly, it carries over: on Other, STEM and Social Sciences, a probe that never saw the category does about as well as that category's own probe.</p>
+          <p>MMLU's 57 subjects fall into four categories: Humanities, Other, STEM and Social Sciences. We trained a probe on one category only and tested it on every category. Mostly, it carries over: on Other, STEM and Social Sciences, no probe from another category is clearly worse than that category's own probe. One comes close: the Other probe on STEM questions (−0.039 [−0.084, +0.002]).</p>
           <p><strong>Humanities is the exception.</strong> There, probes trained on other categories are clearly worse (by 0.04 to 0.09). Humanities is also the only category where the probe clearly beats the model's confidence (+0.066 [+0.036, +0.095]). We didn't plan that second comparison in advance, so treat it as a lead, not a finding. One cell in the grid looks like a clear gain (Other on Social Sciences), but with 12 comparisons, about one can look clear by luck.</p>
         </div>
         <div class="wrap-wide">
@@ -264,7 +264,7 @@
           <li><strong>One run.</strong> One prompt wording, one random seed and one split into training and test questions. The ranges in brackets cover which questions happened to be in the test set, not what a different wording or split would change.</li>
           <li><strong>Simple tools.</strong> The probe is a linear model, and the text shortcut in Experiment 2 only counts words. A stronger text model might explain part of what the probe finds; a more flexible probe might find more.</li>
           <li><strong>A small gain.</strong> About +0.03 over the model's confidence. That shows the information is in the hidden states, but it doesn't make a practical error detector yet.</li>
-          <li><strong>The Humanities result is a lead, not a finding.</strong> We didn't plan that comparison in advance, and each category has only 600 to 900 test questions.</li>
+          <li><strong>The Humanities result is a lead, not a finding.</strong> We didn't plan that comparison in advance, and each category has only about 600 to 950 test questions.</li>
         </ul>
 
         <h3>A note on MMLU's answer key</h3>
