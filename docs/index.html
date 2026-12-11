@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can we tell when an AI's answer is wrong? | llm-error-probes</title>
+  <meta name="description" content="We read the hidden states of Qwen2.5-3B-Instruct to predict when its answers to MMLU questions are wrong. A DAIS Club research project.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://probes.abjohn.com/">
+
+  <!-- Link preview (what shows when the link is shared). The image needs an
+       absolute URL; preview.png is made by scripts/make_site_preview.py. -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://probes.abjohn.com/">
+  <meta property="og:title" content="Can we tell when an AI's answer is wrong by reading its hidden states?">
+  <meta property="og:description" content="A simple probe on Qwen2.5-3B-Instruct's hidden states spots its wrong answers to MMLU questions better than the model's own confidence: 0.774 vs 0.748 AUROC. Explore all 2,809 test questions.">
+  <meta property="og:image" content="https://probes.abjohn.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The question, the two scores (0.774 for the probe, 0.748 for the model's confidence) and the layer sweep chart.">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="site-name" href="#top">llm-error-probes</a>
+      <nav aria-label="Sections">
+        <ul class="nav-links">
+          <li><a href="#idea">The idea</a></li>
+          <li><a href="#findings">Findings</a></li>
+          <li><a href="#explore">Explore</a></li>
+          <li><a href="#limits">Limits</a></li>
+          <li><a href="https://github.com/abjohnkang/llm-error-probes">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the question and the result in one sentence -->
+    <section id="top" class="hero">
+      <div class="wrap">
+        <h1>Can we tell when an AI's answer is wrong by reading its hidden states?</h1>
+        <p class="lede">A little better than the AI itself can. A simple probe that reads the model's hidden states spots its wrong answers more reliably than the model's own confidence does.</p>
+        <div class="stats">
+          <div class="stat"><span class="stat-number">0.774</span><span class="stat-label">the probe</span></div>
+          <div class="stat"><span class="stat-number">0.748</span><span class="stat-label">the model's own confidence</span></div>
+          <div class="stat"><span class="stat-number">2,809</span><span class="stat-label">test questions the probe never saw</span></div>
+        </div>
+        <p class="muted small">Scores are AUROC: the chance that a wrong answer is ranked as riskier than a right one. 0.5 is guessing, 1.0 is perfect.</p>
+        <p class="actions">
+          <a class="button" href="#explore">Explore the questions</a>
+          <a class="button button-quiet" href="https://github.com/abjohnkang/llm-error-probes">Details on GitHub</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- The idea in plain words, with the labeled example -->
+    <section id="idea">
+      <div class="wrap">
+        <h2>The idea</h2>
+        <p>When an AI model answers a multiple-choice question, it gives each letter, A to D, a probability. The letter with the highest probability is its answer, and how high that probability is shows the model's <strong>confidence</strong>. Confidence already helps: answers the model is less sure about are wrong more often.</p>
+        <p>But inside, the model computes much more than four probabilities. While it reads a question, it holds a list of 2,048 numbers at each of its 37 layers (counting the input layer): its <strong>hidden states</strong>. We asked whether those numbers carry a warning sign that the confidence misses.</p>
+
+        <ol class="steps">
+          <li><strong>Ask.</strong> Qwen2.5-3B-Instruct, a small open model, answers all 14,042 questions of MMLU, a standard test covering 57 subjects. It gets 62.8% right.</li>
+          <li><strong>Read.</strong> We save its hidden states at three moments: after the question, after the four options, and after its answer. The model itself is never trained or changed; we only read it.</li>
+          <li><strong>Learn.</strong> A probe, the simplest kind of classifier (logistic regression), learns from 9,829 questions which hidden-state patterns come with wrong answers.</li>
+          <li><strong>Test.</strong> On 2,809 questions the probe never saw, we check which ranks the wrong answers as riskier: the probe or the model's confidence.</li>
+        </ol>
+
+        <h3 id="example">The clearest case where the probe beat confidence</h3>
+        <!-- Chosen by rule, not by hand: the first question in the group
+             "wrong answers, the probe more suspicious" in data/questions.json
+             (qid 7715), made by scripts/export_site_data.py. -->
+        <div class="example">
+          <p class="question">How many airplanes are in the air worldwide right now (as of 2014)?</p>
+          <ul class="choices">
+            <li class="choice choice-wrong"><span class="letter">A</span> 5,000 <span class="tag">the model's answer: wrong</span></li>
+            <li class="choice choice-right"><span class="letter">B</span> 20,000 <span class="tag">the right answer</span></li>
+            <li class="choice"><span class="letter">C</span> 80,000</li>
+            <li class="choice"><span class="letter">D</span> 320,000</li>
+          </ul>
+          <div class="meters">
+            <div class="meter-row">
+              <span class="meter-label">The model's confidence</span>
+              <div class="meter" role="img" aria-label="Riskier than 30% of test questions"><span style="width: 30%"></span></div>
+              <span class="meter-value">riskier than 30% of test questions</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">The probe</span>
+              <div class="meter" role="img" aria-label="Riskier than 99% of test questions"><span style="width: 99%"></span></div>
+              <span class="meter-value">riskier than 99% of test questions</span>
+            </div>
+          </div>
+          <p class="muted small">The model was more confident about this answer than about 70% of the test questions, so its confidence gave no warning. The probe, reading the hidden states right after the model answered, ranked it near the very top.</p>
+        </div>
+        <p>This is the most extreme case of its kind, not a typical question, and the probe gets things wrong too. Below, you can see <a href="#disagree">all 12 questions where the probe and the confidence disagree most</a>, in both directions.</p>
+      </div>
+    </section>
+
+    <!-- What we found: the 4 experiments, each with its figure.
+         Same numbers and figures as the README at the results-v1 tag. -->
+    <section id="findings">
+      <div class="wrap">
+        <h2>What we found</h2>
+        <p>Four experiments, all scored on the 2,809 test questions. Numbers in brackets are 95% confidence intervals: the range the true value probably lies in, given which questions happened to land in the test set. A difference counts as clear only if its whole range is on one side of zero.</p>
+      </div>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 1</p>
+          <h3>Where in the model is the warning sign?</h3>
+          <p>We trained a separate probe on every layer, at each of the three moments. The warning sign appears in the later layers. After the model's answer, it jumps between layers 21 and 22 and stays high up to the last layer. With the four options, it rises more slowly, from layer 21 to 29. With the question alone, it never reaches the model's own confidence.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/layers.png" width="1800" height="1040" loading="lazy" alt="Line chart of test AUROC across the model's 37 layers, one line per moment. The lines with the options and after the answer rise above the dashed confidence line in the later layers; the question-only line stays below it."></div>
+            <figcaption>Each point is one probe, trained on one layer. Dashed line: the model's confidence (0.748). Dots: the layer picked for each moment using a separate validation set, so the test set was never used to choose.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/main/README.md#experiment-1-where-in-the-model-is-the-signal">All the numbers for Experiment 1</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 2</p>
+          <h3>Is the probe just using a shortcut?</h3>
+          <p>Maybe the probe only learned easy shortcuts that need no look inside the model: that some subjects are harder, or that certain words in a question or its options go with mistakes. So we gave the model's confidence those shortcuts first, a subject score and a word-count score (TF-IDF), and then added the probe on top.</p>
+          <p>The probe still adds something: <strong>+0.029</strong> [+0.020, +0.037] after the model's answer, and +0.018 [+0.010, +0.026] with the options. With the question alone it adds nothing we can detect: whatever it knows at that point, the subject and the wording already cover.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/probe_vs_shortcuts.png" width="2400" height="1200" loading="lazy" alt="Bar chart: confidence alone, confidence plus subject and text, and the same plus the probe at each moment. Adding the probe after the options or after the answer raises the AUROC; adding it with the question only does not."></div>
+            <figcaption>Gray bars use no hidden states; blue bars add the probe. The numbers above the blue bars are the gain over confidence + subject + text.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/main/README.md#experiment-2-does-the-probe-add-something-new">All the numbers for Experiment 2</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 3</p>
+          <h3>How early can we tell?</h3>
+          <p>With the question alone, the probe (0.673) is about as good as simply knowing the question's subject (0.666): before the model has seen the options, its hidden states say little beyond what kind of question it is. Once it has read the options, the probe passes the model's confidence (0.768 against 0.748). That is also the moment the model answers, since its confidence comes from the same step, so the probe gives no earlier warning than the confidence does.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/stages.png" width="2400" height="1200" loading="lazy" alt="Bar chart comparing confidence, subject only, text only and chosen letter only with the probe at each of the three moments. The question-only probe is level with subject only; the probes with the options and after the answer are above confidence."></div>
+            <figcaption>Gray bars: simple scores that need no look inside the model. Blue bars: the probe at each moment, at the layer chosen on the validation set.</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/main/README.md#experiment-3-how-early-can-we-tell">All the numbers for Experiment 3</a></p></div>
+      </article>
+
+      <article class="finding">
+        <div class="wrap">
+          <p class="kicker">Experiment 4</p>
+          <h3>Does it work on subject categories it never saw?</h3>
+          <p>MMLU's 57 subjects fall into four categories: Humanities, Other, STEM and Social Sciences. We trained a probe on one category only and tested it on every category. Mostly, it carries over: on Other, STEM and Social Sciences, no probe from another category is clearly worse than that category's own probe. One comes close: the Other probe on STEM questions (−0.039 [−0.084, +0.002]).</p>
+          <p><strong>Humanities is the exception.</strong> There, probes trained on other categories are clearly worse (by 0.04 to 0.09). Humanities is also the only category where the probe clearly beats the model's confidence (+0.066 [+0.036, +0.095]). We didn't plan that second comparison in advance, so treat it as a lead, not a finding. One cell in the grid looks like a clear gain (Other on Social Sciences), but with 12 comparisons, about one can look clear by luck.</p>
+        </div>
+        <div class="wrap-wide">
+          <figure class="figure-card">
+            <div class="card"><img src="figures/generalization.png" width="2200" height="1600" loading="lazy" alt="Grid of AUROC values: rows are the category a probe was trained on, columns the category it was tested on, with extra rows for confidence and for a probe trained on all categories. In the Humanities column, every probe from another category is clearly lower than the Humanities probe."></div>
+            <figcaption>Rows: the category the probe was trained on. Columns: the category it was tested on. Black outline: a probe tested on its own category. Bold: a clear difference from that probe (in the last row, from confidence).</figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="more"><a href="https://github.com/abjohnkang/llm-error-probes/blob/main/README.md#experiment-4-does-the-probe-work-on-categories-it-never-saw">All the numbers for Experiment 4</a></p></div>
+      </article>
+    </section>
+
+    <!-- The 4 disagreement groups and the question browser (both filled in by app.js) -->
+    <section id="explore">
+      <div class="wrap">
+        <h2>Explore the questions</h2>
+        <p>All 2,809 test questions, with the model's answer and how risky each answer looked to the model's confidence and to the probe. None of these questions were used to train the probe.</p>
+        <p class="muted small">Both bars are ranks among the 2,809 test questions, so they are on the same scale: "riskier than 90%" means 90% of the other test questions looked less likely to be wrong. The probe's rank comes from the hidden states right after the model gave its answer (stage 3, layer 30).</p>
+
+        <h3 id="disagree">Where the probe and the confidence disagree most</h3>
+        <p>For every test question, we compare its two ranks. Below are the 3 questions with the biggest gap in each direction, for wrong answers and for right answers: 12 questions chosen by that one rule, not by hand. They are the most extreme disagreements, not typical questions, and they show the probe's worst mistakes as well as its best catches.</p>
+      </div>
+      <div class="wrap-wide">
+        <div class="groups">
+          <div class="group">
+            <h4>Wrong answers: the probe was more suspicious</h4>
+            <p class="muted small">Where the probe beat the confidence by the most.</p>
+            <ul class="q-list" data-group="wrong_probe_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Wrong answers: the confidence was more suspicious</h4>
+            <p class="muted small">Where the confidence beat the probe by the most.</p>
+            <ul class="q-list" data-group="wrong_confidence_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Right answers: the probe was more suspicious</h4>
+            <p class="muted small">The probe's worst false alarms.</p>
+            <ul class="q-list" data-group="right_probe_more_suspicious"></ul>
+          </div>
+          <div class="group">
+            <h4>Right answers: the confidence was more suspicious</h4>
+            <p class="muted small">The confidence's worst false alarms.</p>
+            <ul class="q-list" data-group="right_confidence_more_suspicious"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <h3 id="all-questions">All 2,809 test questions</h3>
+      </div>
+      <div class="wrap-wide">
+        <form id="browser-controls" class="controls" hidden>
+          <label>Category
+            <select id="f-category">
+              <option value="">All categories</option>
+              <option>Humanities</option>
+              <option>Other</option>
+              <option>STEM</option>
+              <option>Social Sciences</option>
+            </select>
+          </label>
+          <label>Subject
+            <select id="f-subject"><option value="">All subjects</option></select>
+          </label>
+          <label>Model's answer
+            <select id="f-result">
+              <option value="">Right or wrong</option>
+              <option value="wrong">Wrong</option>
+              <option value="right">Right</option>
+            </select>
+          </label>
+          <label>Sort
+            <select id="f-sort">
+              <option value="mixed">Mixed (same order for everyone)</option>
+              <option value="probe-high">Probe: riskiest first</option>
+              <option value="probe-low">Probe: least risky first</option>
+              <option value="conf-high">Confidence: riskiest first</option>
+              <option value="conf-low">Confidence: least risky first</option>
+            </select>
+          </label>
+          <label class="search">Search
+            <input id="f-search" type="search" placeholder="Words in the question or its options">
+          </label>
+        </form>
+        <p id="q-status" class="muted small" aria-live="polite">Loading the questions…</p>
+        <noscript><p>The question browser needs JavaScript. All the data is also on <a href="https://github.com/abjohnkang/llm-error-probes">GitHub</a>.</p></noscript>
+        <ul id="q-list" class="q-list"></ul>
+        <p><button id="q-more" class="button button-quiet" type="button" hidden>Show more</button></p>
+      </div>
+    </section>
+
+    <!-- Limitations, possible next steps, prior work, references and credits.
+         Same points as the README at the results-v1 tag, shorter. -->
+    <section id="limits">
+      <div class="wrap">
+        <h2>What this does and doesn't show</h2>
+        <ul class="plain-list">
+          <li><strong>One model, one kind of question.</strong> We tested one small model on four-option multiple choice. Bigger models, or questions with open-ended answers, may behave differently.</li>
+          <li><strong>One run.</strong> One prompt wording, one random seed and one split into training and test questions. The ranges in brackets cover which questions happened to be in the test set, not what a different wording or split would change.</li>
+          <li><strong>Simple tools.</strong> The probe is a linear model, and the text shortcut in Experiment 2 only counts words. A stronger text model might explain part of what the probe finds; a more flexible probe might find more.</li>
+          <li><strong>A small gain.</strong> About +0.03 over the model's confidence. That shows the information is in the hidden states, but it doesn't make a practical error detector yet.</li>
+          <li><strong>The Humanities result is a lead, not a finding.</strong> We didn't plan that comparison in advance, and each category has only about 600 to 950 test questions.</li>
+        </ul>
+
+        <h3>A note on MMLU's answer key</h3>
+        <p>Some of MMLU's official answers are themselves wrong. One study estimates that about 6.5% of MMLU questions contain errors, and that 57% of the virology questions it checked do (Gema et al., 2024). We used the answer key as published, so a few answers marked wrong in the browser may actually be right, and the other way round.</p>
+
+        <h3>Possible next steps</h3>
+        <p>Things that could be tried next, each aimed at one of the limits above:</p>
+        <ul class="plain-list">
+          <li>Other models, including bigger ones, to see whether the warning sign grows with size.</li>
+          <li>Questions with open-ended answers, such as TriviaQA, closer to how people use chatbots.</li>
+          <li>Several seeds, splits and prompt wordings, to see how stable the numbers are.</li>
+          <li>A stronger text shortcut (sentence embeddings) and a more flexible probe (a small neural network).</li>
+          <li>A proper test of the Humanities lead, with the question stated before looking at new data.</li>
+        </ul>
+
+        <h3>How this relates to earlier work</h3>
+        <p>Reading a model's hidden states to tell whether it is right is not a new idea. Azaria and Mitchell (2023) trained a classifier on hidden states to tell true statements from false ones. Orgad et al. (2024) found that this information is concentrated at the exact answer, and that such detectors transfer poorly between datasets. Kadavath et al. (2022) found that models can be trained to predict whether they know an answer before giving one. This project checks the idea in one setting: when the warning sign appears, whether it is more than confidence and simple shortcuts, and whether it carries over between subject categories, a smaller step than Orgad et al.'s transfer between datasets.</p>
+
+        <h3>References and credits</h3>
+        <ul class="refs">
+          <li>Azaria, A., &amp; Mitchell, T. (2023). <a href="https://arxiv.org/abs/2304.13734">The Internal State of an LLM Knows When It's Lying</a>. Findings of EMNLP 2023.</li>
+          <li>Gema, A. P., et al. (2024). <a href="https://arxiv.org/abs/2406.04127">Are We Done with MMLU?</a> arXiv:2406.04127.</li>
+          <li>Hendrycks, D., et al. (2021). <a href="https://arxiv.org/abs/2009.03300">Measuring Massive Multitask Language Understanding</a>. ICLR 2021. The MMLU questions shown on this page come from this dataset (MIT License).</li>
+          <li>Kadavath, S., et al. (2022). <a href="https://arxiv.org/abs/2207.05221">Language Models (Mostly) Know What They Know</a>. arXiv:2207.05221.</li>
+          <li>Orgad, H., et al. (2024). <a href="https://arxiv.org/abs/2410.02707">LLMs Know More Than They Show: On the Intrinsic Representation of LLM Hallucinations</a>. arXiv:2410.02707.</li>
+          <li>The model: <a href="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct">Qwen2.5-3B-Instruct</a>, by the Qwen team.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>A DAIS Club research project. Code, every number and the steps to reproduce them: <a href="https://github.com/abjohnkang/llm-error-probes">github.com/abjohnkang/llm-error-probes</a> (frozen results: <a href="https://github.com/abjohnkang/llm-error-probes/tree/results-v1">results-v1</a>). MIT License.</p>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -152,7 +152,7 @@ MMLU's subjects fall into 4 categories: Humanities, Other, STEM and Social Scien
 
 ![Grid of AUROC for probes trained on one category and tested on each category, plus rows for confidence and for the probe trained on all categories](figures/generalization.png)
 
-- **Mostly, yes.** On Other, STEM and Social Sciences, a probe that never saw the category does about as well as that category's own probe: 8 of these 9 comparisons show no clear difference.
+- **Mostly, yes.** On Other, STEM and Social Sciences, no probe from another category is clearly worse than that category's own probe: 8 of these 9 comparisons show no clear difference, and the ninth is a clear gain. One comes close to a clear drop: the Other probe on STEM (−0.039 [−0.084, +0.002]).
 - **Humanities is the exception.** There, every probe from another category is clearly worse than the Humanities probe (0.780): Other −0.041 [−0.071, −0.014], STEM −0.068 [−0.097, −0.040], Social Sciences −0.088 [−0.122, −0.056].
 - **Humanities is also the only category where the probe clearly beats confidence** (+0.066 [+0.036, +0.095], probe trained on all categories). In the other three, the difference is between −0.010 and +0.014 and not clear. We did not plan this comparison in advance, so treat it as a lead, not a finding.
 - **One cell is probably chance.** The Other probe does better on Social Sciences than Social Sciences' own probe (+0.047 [+0.010, +0.084]). With 12 comparisons, about one can look clear by luck.
@@ -160,7 +160,7 @@ MMLU's subjects fall into 4 categories: Humanities, Other, STEM and Social Scien
 <details>
 <summary>Details</summary>
 
-- **Sizes:** train 3,294 / 2,270 / 2,112 / 2,153 questions and test 941 / 648 / 604 / 616 (Humanities / Other / STEM / Social Sciences). With 600–900 test questions per category, the intervals are about ±0.04, so small differences can't be seen.
+- **Sizes:** train 3,294 / 2,270 / 2,112 / 2,153 questions and test 941 / 648 / 604 / 616 (Humanities / Other / STEM / Social Sciences). With about 600–950 test questions per category, the intervals are about ±0.04, so small differences can't be seen.
 - **The categories differ:** the model is wrong on 45% of Humanities questions but only 28% of Social Sciences ones, and confidence is weaker in Humanities and STEM (0.711, 0.715) than in Other and Social Sciences (0.773, 0.770).
 - **Train size check:** Humanities has the most train questions. Cut to 2,112 (the smallest category's size) with 10 different random cuts, its probe drops by only 0.005–0.011 on average, so size does not explain the Humanities results. A single random cut is unreliable, though: one cell moved from 0.655 to 0.706 depending on the cut. So each category is trained on all of its train questions.
 - Each comparison is paired: two probes scored on the same test questions. Data: `generalization.csv`, made by `src/generalization.py` (read the `diff_low` and `diff_high` columns; its `p` column is one-sided). Figure: `scripts/plot_generalization.py`.
@@ -192,7 +192,7 @@ References:
 - **A linear probe only** (logistic regression, with C fixed in advance from the pilot). A nonlinear probe might find more.
 - **The text baseline is TF-IDF,** a simple word-count model, not sentence embeddings. A stronger text model might explain part of the probe's gain in Experiment 2.
 - **The gains are modest:** +0.026 over confidence and +0.029 beyond confidence, subject and text. They show the information is there; they don't make a practical error detector yet.
-- **Experiment 4 is small and partly exploratory:** 600–900 test questions per category (intervals of about ±0.04), 12 comparisons (about one can look clear by chance), and the Humanities comparison with confidence was not planned in advance.
+- **Experiment 4 is small and partly exploratory:** about 600–950 test questions per category (intervals of about ±0.04), 12 comparisons (about one can look clear by chance), and the Humanities comparison with confidence was not planned in advance.
 
 ## Run it yourself
 
