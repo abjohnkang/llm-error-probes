@@ -40,7 +40,7 @@ fig.text(0.20, 0.44, "a probe on the hidden states", fontsize=16, color=TEXT, va
 fig.text(0.05, 0.32, f"{conf:.3f}", fontsize=34, fontweight="bold", color=TEXT, va="center")
 fig.text(0.20, 0.32, "the model's own confidence", fontsize=16, color=TEXT, va="center")
 fig.text(0.05, 0.20, "AUROC on 2,809 MMLU test questions, Qwen2.5-3B-Instruct", fontsize=12.5, color=MUTED)
-fig.text(0.05, 0.07, "probes.abjohn.com  ·  A DAIS Club research project", fontsize=14, color=TEXT)
+fig.text(0.05, 0.07, "abjohnkang.github.io/llm-error-probes  ·  A DAIS Club research project", fontsize=14, color=TEXT)
 
 # Right: the layer sweep figure, as a thumbnail
 ax = fig.add_axes([0.54, 0.14, 0.44, 0.72])

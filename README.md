@@ -4,6 +4,8 @@
 
 We give Qwen2.5-3B-Instruct all 14,042 multiple-choice questions from MMLU, record its hidden states at every layer, and train small classifiers (probes) to predict when its answer is wrong. The model itself is never trained or changed. A DAIS Club research project.
 
+**Website:** [abjohnkang.github.io/llm-error-probes](https://abjohnkang.github.io/llm-error-probes/): the findings in plain words, and every test question to explore.
+
 [How it works](#how-it-works) · [Results](#results) · [Limitations](#limitations) · [Run it yourself](#run-it-yourself)
 
 ## TL;DR
